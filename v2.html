@@ -282,6 +282,13 @@ canvas{max-width:100%;display:block}
 .chk .act{margin-left:auto;flex-shrink:0}
 .tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:600;background:var(--bg);color:#555;border:1px solid var(--border);white-space:nowrap}
 .tag.ok{background:var(--tq-l);color:var(--tq-d);border-color:#BFE3D8}
+.tag-com{background:#FFF1E6;color:var(--or-d);border-color:#F5CBA7}
+.efs-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:700px){.efs-grid{grid-template-columns:1fr}}
+.efs-suc .field{margin:8px 0}
+.suc-hdr.efs-h{border:none;padding:4px 0;background:none;font-size:14px}
+.efs-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--border);font-size:13px}
+.efs-row b{font-weight:600;text-align:right}
 .tag.warn{background:var(--ye-l);color:var(--ye-txt);border-color:#F3DB8E}
 .tag.off{opacity:.55;text-decoration:line-through}
 
@@ -470,7 +477,7 @@ nav>.nav-grp:first-child{padding-top:2px}
     <div class="sb-foot">
       <div class="row"><div class="sdot js-sdot"></div><span class="js-stxt">Conectando...</span></div>
       <div class="row"><span class="badge js-breg">0 mov.</span></div>
-      <div class="row app-ver">Versión 5.0 · actualizada el 18/11/2026</div>
+      <div class="row app-ver">Versión 5.1 · actualizada el 08/12/2026</div>
       <div class="row user-chip js-user" style="display:none"><span class="js-uemail" style="flex:1;overflow:hidden;text-overflow:ellipsis"></span><button onclick="logout()" title="Cerrar sesión">⏻</button></div>
     </div>
   </aside>
@@ -516,11 +523,13 @@ nav>.nav-grp:first-child{padding-top:2px}
       <div class="panel">
         <div class="fgrid">
           <div class="field"><label class="req" for="fm">Monto</label><div class="inp-pre"><span>$</span><input type="text" class="inp big" id="fm" inputmode="numeric" placeholder="0" oninput="onMonto(this)"></div></div>
-          <div class="field"><label for="fn">Notas (opcional)</label><input type="text" class="inp" id="fn" placeholder="Descripción..."></div>
+          <div class="field"><label for="fn">Notas (opcional)</label><input type="text" class="inp" id="fn" oninput="comAuto('fn','com-toggle')" placeholder="Descripción..."></div>
+          <div class="trow" id="com-row" style="display:none"><div><div class="tlbl">Es comisión</div><div class="tsub">Marcalo si el pago es una comisión: la ves después en Detalles de pagos → Empleados</div></div><label class="tswitch"><input type="checkbox" id="com-toggle"><div class="ttrack"></div></label></div>
           <div class="trow">
             <div><div class="tlbl" id="caj-lbl">Registrar también como gasto bolsillo</div><div class="tsub" id="caj-sub">Lo pagaste con tu plata: se agrega a Caja Diaria</div></div>
-            <label class="tswitch"><input type="checkbox" id="caj-toggle" onchange="cajImpact=this.checked"><div class="ttrack"></div></label>
+            <label class="tswitch"><input type="checkbox" id="caj-toggle" onchange="cajImpact=this.checked;sisRowUpd(true)"><div class="ttrack"></div></label>
           </div>
+          <div class="trow" id="sis-row" style="display:none"><div><div class="tlbl">Efectivo de caja del sistema</div><div class="tsub">Es efectivo que te entregaron de la caja del sistema de ventas. Destildalo si no lo es</div></div><label class="tswitch"><input type="checkbox" id="sis-toggle"><div class="ttrack"></div></label></div>
           <button class="btn btn-o" id="bcm" onclick="cargarMov()" style="margin:0">Cargar movimiento</button>
         </div>
       </div>
@@ -543,6 +552,7 @@ nav>.nav-grp:first-child{padding-top:2px}
           </div>
           <div class="field"><label class="req" for="cm2">Monto</label><div class="inp-pre"><span>$</span><input type="text" class="inp big" id="cm2" inputmode="numeric" placeholder="0" oninput="onMonto(this)"></div></div>
           <div class="field"><label for="cn2">Notas (opcional)</label><input type="text" class="inp" id="cn2" placeholder="Descripción..."></div>
+          <div class="trow" id="csis-row" style="display:flex"><div><div class="tlbl">Efectivo de caja del sistema</div><div class="tsub">Lo que te entregan los chicos de la caja del sistema de ventas. Sin tildar: otros ingresos (ventas fuera del sistema, transferencias, tarjeta…)</div></div><label class="tswitch"><input type="checkbox" id="csis-toggle"><div class="ttrack"></div></label></div>
           <button class="btn btn-t" id="bcc" onclick="cargarCaja()" style="margin:0">Cargar caja</button>
         </div>
       </div>
@@ -734,6 +744,11 @@ nav>.nav-grp:first-child{padding-top:2px}
       <div id="cierre-falt"></div>
     </div>
   </div>
+  <div class="panel" id="efs-panel">
+    <div class="panel-t">Efectivo del sistema</div>
+    <div class="panel-s" style="margin-bottom:10px">Cargá el efectivo vendido en el mes según el sistema de ventas, por sucursal. La app lo compara con lo que te entregaron los chicos: las extracciones de Caja con el tilde “Efectivo de caja del sistema”.</div>
+    <div id="efs-body"></div>
+  </div>
   <div class="grid2">
     <div class="panel" id="dux-panel">
       <div class="panel-t">Importar ventas</div>
@@ -827,7 +842,7 @@ nav>.nav-grp:first-child{padding-top:2px}
 
   <div class="panel">
     <div class="panel-t">Cuenta</div>
-    <div class="app-ver" style="margin:-2px 0 8px">Versión 5.0 · actualizada el 18/11/2026</div>
+    <div class="app-ver" style="margin:-2px 0 8px">Versión 5.1 · actualizada el 08/12/2026</div>
     <div class="user-chip js-user" style="display:none;margin-top:8px;flex-wrap:wrap"><span class="js-uemail" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis"></span><button class="btn btn-sm btn-ghost" style="width:auto;border-radius:10px" onclick="logout()">Cerrar sesión</button></div>
   </div>
   </div>
@@ -977,6 +992,7 @@ nav>.nav-grp:first-child{padding-top:2px}
         <div class="field"><span class="lbl">Tipo</span><div class="sw"><button class="sb" id="ecbex" onclick="eSetCajaTipo('Extraccion')">Extracción</button><button class="sb" id="ecbga" onclick="eSetCajaTipo('Gasto')">Gasto bolsillo</button></div></div>
         <div class="field"><label class="req" for="ecm">Monto</label><div class="inp-pre"><span>$</span><input type="text" class="inp big" id="ecm" inputmode="numeric" placeholder="0" oninput="onMonto(this)"></div></div>
         <div class="field"><label for="ecn">Notas</label><input type="text" class="inp" id="ecn" placeholder="Descripción..."></div>
+        <div class="trow" id="ecsis-row" style="display:none"><div><div class="tlbl">Efectivo de caja del sistema</div><div class="tsub">Lo que te entregan los chicos de la caja del sistema de ventas</div></div><label class="tswitch"><input type="checkbox" id="ecsis-toggle"><div class="ttrack"></div></label></div>
       </div>
       <button class="btn btn-b" id="ecbtn" onclick="guardarEditCaja()">Guardar cambios</button>
     </div>
@@ -995,11 +1011,13 @@ nav>.nav-grp:first-child{padding-top:2px}
         <div class="field"><label class="req" for="efcat">Categoría</label><select class="inp" id="efcat" onchange="eUpdateSub()"><option value="">— Seleccionar —</option></select></div>
         <div class="field" id="erowsub" style="display:none"><label class="req" for="efsub">Subcategoría</label><select class="inp" id="efsub"></select></div>
         <div class="field"><label class="req" for="efm">Monto</label><div class="inp-pre"><span>$</span><input type="text" class="inp big" id="efm" inputmode="numeric" placeholder="0" oninput="onMonto(this)"></div></div>
-        <div class="field"><label for="efn">Notas</label><input type="text" class="inp" id="efn" placeholder="Descripción..."></div>
+        <div class="field"><label for="efn">Notas</label><input type="text" class="inp" id="efn" oninput="comAuto('efn','ecom-toggle')" placeholder="Descripción..."></div>
+        <div class="trow" id="ecom-row" style="display:none"><div><div class="tlbl">Es comisión</div><div class="tsub">Cuenta en el análisis de comisiones</div></div><label class="tswitch"><input type="checkbox" id="ecom-toggle"><div class="ttrack"></div></label></div>
         <div class="trow" id="ecaj-card">
           <div><div class="tlbl" id="ecaj-lbl">Imputar a Caja (gasto bolsillo)</div><div class="tsub" id="ecaj-hint">Se registra o actualiza como gasto bolsillo en Caja Diaria.</div></div>
           <label class="tswitch"><input type="checkbox" id="ecaj-toggle" onchange="eCajToggle()"><div class="ttrack"></div></label>
         </div>
+        <div class="trow" id="esis-row" style="display:none"><div><div class="tlbl">Efectivo de caja del sistema</div><div class="tsub">El ingreso de bolsillo es efectivo de la caja del sistema de ventas</div></div><label class="tswitch"><input type="checkbox" id="esis-toggle"><div class="ttrack"></div></label></div>
       </div>
       <button class="btn btn-b" id="ebtn" onclick="guardarEdit()">Guardar cambios</button>
     </div>
@@ -1275,6 +1293,7 @@ function markOnline(){
     cierresRecs=snap.docs.map(function(d){var r=d.data();r._id=d.id;return r;});
     renderAlertas();
     if(isA("cierre")) renderCierre();
+    if(typeof v5Refresh==="function")v5Refresh();
   },function(){});
 
   // Papelera
@@ -1329,6 +1348,7 @@ function setTipo(t){
   document.getElementById("beg").className="sb"+(t==="Egreso"?" se":"");
   document.getElementById("bin").className="sb"+(t==="Ingreso"?" si":"");
   cajTextos("caj-lbl","caj-sub",t);
+  sisRowUpd(false);
   updateCats();
 }
 // Bolsillo: en un egreso lo pagaste vos (Gasto bolsillo); en un ingreso lo cobraste vos (va a Caja como Extracción)
@@ -1359,6 +1379,7 @@ function setCajaTipo(t){
   document.getElementById("chint").innerHTML=t==="Extraccion"
     ?"<strong>Extracción:</strong> Retiro en efectivo o transferencia personal."
     :"<strong>Gasto bolsillo:</strong> Pago del negocio con tu propio dinero.";
+  csisRowUpd();
 }
 
 // ── MAESTROS: helpers ──────────────────────────────────────────────────────
@@ -1403,11 +1424,13 @@ function updateCats(){
   buildCatSelect("fcat",tipoMov,"");
   document.getElementById("rowsub").style.display="none";
   document.getElementById("fsub").innerHTML="";
+  comRowUpd();
 }
 function updateSub(){
   var cat=document.getElementById("fcat").value;
   var hasSubs=buildSubSelect("fsub",tipoMov,cat,"");
   document.getElementById("rowsub").style.display=hasSubs?"flex":"none";
+  comRowUpd();
 }
 
 // ── CARGAR MOVIMIENTO ──────────────────────────────────────────────────────
@@ -1422,6 +1445,8 @@ function cargarMov(){
   if(requiereSub(tipoMov,cat)&&!sub)
                        return toast("Elegí la subcategoría","err");
   if(!monto||monto<=0) return toast("Ingresá un monto válido","err");
+  var sisOn=tipoMov==="Ingreso"&&cajImpact&&document.getElementById("sis-toggle").checked;
+  if(sisOn&&suc==="General")return toast("El efectivo del sistema va por sucursal: elegí Ocampo o Tucumán","err");
   var d=new Date(fecha+"T12:00:00");
   var sem=Math.ceil(((d-new Date(d.getFullYear(),0,1))/86400000+new Date(d.getFullYear(),0,1).getDay()+1)/7);
   if(tipoMov==="Egreso"){
@@ -1431,14 +1456,16 @@ function cargarMov(){
   setLoading("bcm",true);
   var pelO=(tipoMov==="Ingreso"&&cat==="Servicios Peluqueria"&&(suc==="Ocampo"||suc==="Tucuman"))?{fecha:fecha,suc:suc,monto:monto}:null;
   if(!pelO)pelCerrar();
-  db.collection("movimientos").add({
+  var movD={
     fecha:fecha,tipo:tipoMov,suc:suc,cat:cat,sub:sub||"",monto:monto,
     semana:sem,mes:d.getMonth()+1,notas:notas,
     ts:firebase.firestore.FieldValue.serverTimestamp()
-  }).then(function(ref){
+  };
+  if(tipoMov==="Egreso"&&cat==="Personal")movD.comision=!!document.getElementById("com-toggle").checked;
+  db.collection("movimientos").add(movD).then(function(ref){
     if(cajImpact){
       return db.collection("caja").add({
-        fecha:fecha,suc:suc,tipo:cajTipoDe(tipoMov),monto:monto,movId:ref.id,
+        fecha:fecha,suc:suc,tipo:cajTipoDe(tipoMov),monto:monto,movId:ref.id,sis:sisOn,
         notas:"["+cat+(sub?" / "+sub:"")+"]"+(notas?" "+notas:""),
         ts:firebase.firestore.FieldValue.serverTimestamp()
       });
@@ -1449,7 +1476,7 @@ function cargarMov(){
     ["fcat","fm","fn","fsub"].forEach(function(id){document.getElementById(id).value="";});
     document.getElementById("rowsub").style.display="none";
     document.getElementById("ff").value=hoy();
-    document.getElementById("caj-toggle").checked=false;cajImpact=false;
+    document.getElementById("caj-toggle").checked=false;cajImpact=false;sisRowUpd(false);
     updateCats();setLoading("bcm",false);
     if(pelO)pelOfrecer(pelO);
   }).catch(function(e){toast("Error: "+e.message,"err");setLoading("bcm",false);});
@@ -1463,12 +1490,15 @@ function cargarCaja(){
   if(!fecha)           return toast("Completá la fecha","err");
   if(!suc)             return toast("Elegí una sucursal","err");
   if(!monto||monto<=0) return toast("Ingresá un monto válido","err");
+  var cSis=tipoCaja==="Extraccion"&&document.getElementById("csis-toggle").checked;
+  if(cSis&&suc==="General")return toast("El efectivo del sistema va por sucursal: elegí Ocampo o Tucumán","err");
   setLoading("bcc",true);
   db.collection("caja").add({
-    fecha:fecha,suc:suc,tipo:tipoCaja,monto:monto,notas:notas,
+    fecha:fecha,suc:suc,tipo:tipoCaja,monto:monto,notas:notas,sis:cSis,
     ts:firebase.firestore.FieldValue.serverTimestamp()
   }).then(function(){
-    toast("✓ Caja guardada","tel");
+    toast(cSis?"✓ Efectivo del sistema guardado":"✓ Caja guardada","tel");
+    document.getElementById("csis-toggle").checked=false;
     document.getElementById("cm2").value="";document.getElementById("cn2").value="";
     document.getElementById("cf").value=hoy();
     cajaSuc="";setCajaSuc("");setLoading("bcc",false);
@@ -1494,7 +1524,7 @@ function renderCajaList(){
   list.innerHTML=data.map(function(r){
     var col=r.tipo==="Extraccion"?"var(--teal)":"var(--purple)";
     return'<div class="ri"><div class="rdot" style="background:'+col+'"></div>'
-      +'<div class="rb"><div class="rt">'+(r.tipo==="Extraccion"?"Extracción":"Gasto bolsillo")+(r.suc?' · '+sucLbl(r.suc):'')+'</div>'
+      +'<div class="rb"><div class="rt">'+(r.tipo==="Extraccion"?"Extracción":"Gasto bolsillo")+(r.suc?' · '+sucLbl(r.suc):'')+tagSis(r)+'</div>'
       +'<div class="rs">'+r.fecha.split("-").reverse().join("/")+(r.notas?' · '+esc(r.notas):'')+'</div></div>'
       +'<span class="rm" style="color:'+col+'">'+fp(r.monto)+'</span>'
       +'<div class="rbtns"><button class="rbtn rbtn-d" onclick="delCaja(\''+r._id+'\',this)">✕</button></div></div>';
@@ -1608,7 +1638,7 @@ function renderHistorial(){
       if(ml!==lm){html+='<div class="mhdr">'+ml+'</div>';lm=ml;}
       var col=r.tipo==="Extraccion"?"var(--teal)":"var(--purple)";
       html+='<div class="ri"><div class="rdot" style="background:'+col+'"></div>'
-        +'<div class="rb"><div class="rt">'+(r.tipo==="Extraccion"?"Extracción":"Gasto bolsillo")+(r.suc?' · '+sucLbl(r.suc):'')+'</div>'
+        +'<div class="rb"><div class="rt">'+(r.tipo==="Extraccion"?"Extracción":"Gasto bolsillo")+(r.suc?' · '+sucLbl(r.suc):'')+tagSis(r)+'</div>'
         +'<div class="rs">'+r.fecha.split("-").reverse().join("/")+(r.notas?' · '+esc(r.notas):'')+'</div></div>'
         +'<span class="rm" style="color:'+col+'">'+fp(r.monto)+'</span>'
         +'<div class="rbtns">'
@@ -1631,7 +1661,7 @@ function renderHistorial(){
     html+='<div class="ri">'
       +'<div class="rdot" style="background:'+col+'"></div>'
       +'<div class="rb">'
-      +'<div class="rt">'+sucLbl(r.suc)+' · '+esc(r.cat)+(r.sub?' · '+esc(r.sub):'')+'</div>'
+      +'<div class="rt">'+sucLbl(r.suc)+' · '+esc(r.cat)+(r.sub?' · '+esc(r.sub):'')+tagPersonal(r)+'</div>'
       +'<div class="rs">'+(r.fecha||"").split("-").reverse().join("/")+(r.notas?' · '+esc(r.notas):'')+'</div>'
       +'</div>'
       +'<span class="rm" style="color:'+col+'">'+(r.tipo==="Ingreso"?"+":"−")+fp(r.monto)+'</span>'
@@ -1673,7 +1703,10 @@ function openEdit(id){
   editCajaWanted=!!linked;
   var tg=document.getElementById("ecaj-toggle");
   tg.checked=editCajaWanted;
+  document.getElementById("esis-toggle").checked=linked?!!linked.sis:true;
+  document.getElementById("ecom-toggle").checked=esComision(r);
   eCajToggle();
+  eComRowUpd();
   document.getElementById("modal-edit").classList.add("open");
 }
 function closeEdit(){
@@ -1702,6 +1735,7 @@ function eCajToggle(){
   if(hint) hint.textContent=on
     ?(editTipo==="Ingreso"?"Se registrará/actualizará como Extracción en Caja Diaria (lo cobraste vos).":"Se registrará/actualizará como Gasto bolsillo en Caja Diaria.")
     :(editCajaLinkId?"Al guardar se eliminará la entrada de caja vinculada.":"No se imputa a caja.");
+  eSisRowUpd();
 }
 
 function eSetTipo(t){
@@ -1712,6 +1746,7 @@ function eSetTipo(t){
   document.getElementById("erowsub").style.display="none";
   // Bolsillo vale para los dos: en ingresos va a caja como Extracción
   if(document.getElementById("ecaj-toggle"))eCajToggle();
+  eComRowUpd();
 }
 function eSetSuc(s){
   editSuc=s;
@@ -1724,6 +1759,7 @@ function eUpdateSub(){
   var cat=document.getElementById("efcat").value;
   var hasSubs=buildSubSelect("efsub",editTipo,cat,"");
   document.getElementById("erowsub").style.display=hasSubs?"flex":"none";
+  eComRowUpd();
 }
 function guardarEdit(){
   if(!editId)return;
@@ -1738,18 +1774,22 @@ function guardarEdit(){
     return toast("Elegí la subcategoría","err");
   var d=new Date(fecha+"T12:00:00");
   var sem=Math.ceil(((d-new Date(d.getFullYear(),0,1))/86400000+new Date(d.getFullYear(),0,1).getDay()+1)/7);
+  var eSis=editTipo==="Ingreso"&&editCajaWanted&&document.getElementById("esis-toggle").checked;
+  if(eSis&&editSuc==="General")return toast("El efectivo del sistema va por sucursal: elegí Ocampo o Tucumán","err");
   setLoading("ebtn",true);
   var mId=editId, wantCaja=editCajaWanted, linkId=editCajaLinkId, cTipo=cajTipoDe(editTipo);
-  db.collection("movimientos").doc(mId).update({
+  var upd={
     fecha:fecha,tipo:editTipo,suc:editSuc,cat:cat,sub:sub||"",monto:monto,
     semana:sem,mes:d.getMonth()+1,notas:notas
-  }).then(function(){
+  };
+  if(editTipo==="Egreso"&&cat==="Personal")upd.comision=!!document.getElementById("ecom-toggle").checked;
+  db.collection("movimientos").doc(mId).update(upd).then(function(){
     // Reconciliar imputación a Caja
     var cajaNota="["+cat+(sub?" / "+sub:"")+"]"+(notas?" "+notas:"");
     if(wantCaja&&linkId){
-      return db.collection("caja").doc(linkId).update({fecha:fecha,suc:editSuc,tipo:cTipo,monto:monto,notas:cajaNota,movId:mId});
+      return db.collection("caja").doc(linkId).update({fecha:fecha,suc:editSuc,tipo:cTipo,monto:monto,notas:cajaNota,movId:mId,sis:eSis});
     } else if(wantCaja&&!linkId){
-      return db.collection("caja").add({fecha:fecha,suc:editSuc,tipo:cTipo,monto:monto,movId:mId,notas:cajaNota,ts:firebase.firestore.FieldValue.serverTimestamp()});
+      return db.collection("caja").add({fecha:fecha,suc:editSuc,tipo:cTipo,monto:monto,movId:mId,sis:eSis,notas:cajaNota,ts:firebase.firestore.FieldValue.serverTimestamp()});
     } else if(!wantCaja&&linkId){
       return db.collection("caja").doc(linkId).delete();
     }
@@ -1769,6 +1809,7 @@ function openEditCaja(id){
   document.getElementById("ecm").value=r.monto?fmtMiles(String(r.monto)):"";
   document.getElementById("ecn").value=r.notas||"";
   eSetCajaSuc(editCajaSuc);
+  document.getElementById("ecsis-toggle").checked=!!r.sis;
   eSetCajaTipo(editCajaTipo);
   document.getElementById("modal-edit-caja").classList.add("open");
 }
@@ -1788,6 +1829,7 @@ function eSetCajaTipo(t){
   editCajaTipo=t;
   document.getElementById("ecbex").className="sb"+(t==="Extraccion"?" sx":"");
   document.getElementById("ecbga").className="sb"+(t==="Gasto"?" sg":"");
+  ecSisRowUpd();
 }
 function guardarEditCaja(){
   if(!editCajaId)return;
@@ -1795,9 +1837,11 @@ function guardarEditCaja(){
   var monto=parseMonto(document.getElementById("ecm").value);
   var notas=document.getElementById("ecn").value.trim();
   if(!fecha||!editCajaSuc||!monto||monto<=0)return toast("Completá todos los campos requeridos","err");
+  var ecSis=editCajaTipo==="Extraccion"&&document.getElementById("ecsis-toggle").checked;
+  if(ecSis&&editCajaSuc==="General")return toast("El efectivo del sistema va por sucursal: elegí Ocampo o Tucumán","err");
   setLoading("ecbtn",true);
   db.collection("caja").doc(editCajaId).update({
-    fecha:fecha,suc:editCajaSuc,tipo:editCajaTipo,monto:monto,notas:notas
+    fecha:fecha,suc:editCajaSuc,tipo:editCajaTipo,monto:monto,sis:ecSis,notas:notas
   }).then(function(){
     toast("✓ Caja actualizada","ok");
     setLoading("ecbtn",false);
@@ -3033,7 +3077,7 @@ function pelYaCargado(emp,ymS){
   return records.filter(function(r){return r.tipo==="Egreso"&&r.cat==="Personal"&&r.sub===emp&&ym(r.fecha)===ymS&&/peluquer/i.test(r.notas||"");})
     .reduce(function(a,r){return a+r.monto;},0);
 }
-function pelNota(pct,base,mesTxt){return "Comisión peluquería"+(mesTxt?" "+mesTxt:"")+" · "+String(pct).replace(".",",")+"% s/ "+fp(base);}
+function pelNota(pct,base,mesTxt){return "Honorarios peluquería"+(mesTxt?" "+mesTxt:"")+" · "+String(pct).replace(".",",")+"% s/ "+fp(base);}
 var pelOf=null;
 function pelOfrecer(o){
   pelOf=o; pelOf.lista=pelPeluqueros(o.suc);
@@ -3062,9 +3106,9 @@ function pelCargar(){
   o.lista.forEach(function(x){
     var monto=Math.round(o.monto*x.pct/100); if(monto<=0)return; tot+=monto;
     p=p.then(function(){return db.collection("movimientos").add({fecha:o.fecha,tipo:"Egreso",suc:o.suc,cat:"Personal",sub:x.n,monto:monto,
-      semana:sem,mes:d.getMonth()+1,notas:pelNota(x.pct,o.monto,""),ts:firebase.firestore.FieldValue.serverTimestamp()});});
+      semana:sem,mes:d.getMonth()+1,notas:pelNota(x.pct,o.monto,""),comision:false,ts:firebase.firestore.FieldValue.serverTimestamp()});});
   });
-  p.then(function(){toast("✓ Pago de peluquería cargado: "+fp(tot),"ok");pelCerrar();})
+  p.then(function(){toast("✓ Honorarios de peluquería cargados: "+fp(tot),"ok");pelCerrar();})
    .catch(function(e){o.busy=false;setLoading("pel-btn",false);toast("Error: "+e.message,"err");});
 }
 
@@ -3329,7 +3373,7 @@ function duxConfirm(){
     (S.pel||[]).forEach(function(p,i){
       var ck=document.getElementById("dux-pelck-"+s+"-"+i), monto=Math.round(pelu*p.pct/100);
       if(!ck||!ck.checked||monto<=0)return;
-      ops.push({t:"mov",datos:{fecha:fecha,tipo:"Egreso",suc:s,cat:"Personal",sub:p.n,monto:monto,semana:sem,mes:d.mes,notas:pelNota(p.pct,pelu,MESES_L[d.mes-1]),ts:firebase.firestore.FieldValue.serverTimestamp()}});
+      ops.push({t:"mov",datos:{fecha:fecha,tipo:"Egreso",suc:s,cat:"Personal",sub:p.n,monto:monto,semana:sem,mes:d.mes,notas:pelNota(p.pct,pelu,MESES_L[d.mes-1]),comision:false,ts:firebase.firestore.FieldValue.serverTimestamp()}});
       nPel++;
     });
     var ce=document.getElementById("dux-cmv-"+s), cmv=ce?(parseMonto(ce.value)||0):0;
@@ -3411,12 +3455,12 @@ function hCoincide(texto,monto){
 function hFecha(f){return String(f||"").split("-").reverse().join("/");}
 function hCoincideMov(r){
   if(!histQ.trim())return true;
-  var tx=hNorm([sucLbl(r.suc),r.tipo,r.tipo==="Ingreso"?"ingreso venta":"egreso gasto",r.cat,r.sub,r.notas,hFecha(r.fecha),r.fecha,MESES_L[(r.mes||1)-1]].join(" | "));
+  var tx=hNorm([sucLbl(r.suc),r.tipo,r.tipo==="Ingreso"?"ingreso venta":"egreso gasto",r.cat,r.sub,r.notas,(r.tipo==="Egreso"&&r.cat==="Personal"?tipoPagoPersonal(r):""),hFecha(r.fecha),r.fecha,MESES_L[(r.mes||1)-1]].join(" | "));
   return hCoincide(tx,r.monto);
 }
 function hCoincideCaja(r){
   if(!histQ.trim())return true;
-  var tx=hNorm(["caja",r.tipo==="Extraccion"?"extraccion":"gasto bolsillo",sucLbl(r.suc),r.notas,hFecha(r.fecha),r.fecha].join(" | "));
+  var tx=hNorm(["caja",r.tipo==="Extraccion"?"extraccion":"gasto bolsillo",sucLbl(r.suc),r.sis?"caja sistema efectivo del sistema":"",r.notas,hFecha(r.fecha),r.fecha].join(" | "));
   return hCoincide(tx,r.monto);
 }
 function hResumen(arr,tipo){
@@ -4145,7 +4189,7 @@ function comisEmpleados(){
   return c.subs.filter(function(s){return !s.off&&parseFloat(s.comPct)>0;});
 }
 function comisCargada(emp,s){
-  return records.filter(function(r){return r.tipo==="Egreso"&&r.cat==="Personal"&&r.sub===emp&&ym(r.fecha)===s&&/^Comisi[oó]n/i.test(r.notas||"");});
+  return records.filter(function(r){return r.tipo==="Egreso"&&r.cat==="Personal"&&r.sub===emp&&ym(r.fecha)===s&&esComision(r);});
 }
 function irDux(suc,s){
   document.getElementById("dux-suc").value=suc;
@@ -4179,6 +4223,7 @@ function cierreChecks(s){
     a:stF.length?'<button class="btn btn-sm btn-sec" onclick="showTab(\'cargar\');showCargar(\'stock\')">Cargar</button>':""});
   var cj=cajaRecs.filter(function(r){return ym(r.fecha)===s;});
   res.push({k:"caja",e:cj.length?"ok":"warn",t:"Caja",d:cj.length?cj.length+" movimientos de caja en el mes":"Sin movimientos de caja (revisá si es correcto)"});
+  res.push(efsCheck(s));
   var ce=comisEmpleados();
   if(ce.length){
     var faltC=ce.filter(function(e){return !comisCargada(e.n,s).length;});
@@ -4217,6 +4262,7 @@ function renderCierre(){
       +desc.map(function(k){var p=k.split("|");return '<span class="chip">'+esc(p[0]+(p[1]?" · "+p[1]:""))+'<button title="Deshacer" onclick="restaurarDescartado(\''+s+'\',\''+esc(k).replace(/'/g,"\\'")+'\')">↺</button></span>';}).join("")+'</div>';
   }
   document.getElementById("cierre-falt").innerHTML=html;
+  efsRender(s);
   if(typeof iaRenderCierre==="function") iaRenderCierre(s);
 }
 function cierreToggle(){
@@ -4290,7 +4336,7 @@ function comisCargar(){
   setLoading("com-btn",true);
   db.collection("movimientos").add({
     fecha:fecha,tipo:"Egreso",suc:imp.suc,cat:"Personal",sub:emp,monto:com,
-    semana:semanaDe(fecha),mes:mNum,notas:nota,ts:firebase.firestore.FieldValue.serverTimestamp()
+    semana:semanaDe(fecha),mes:mNum,notas:nota,comision:true,ts:firebase.firestore.FieldValue.serverTimestamp()
   }).then(function(){
     setLoading("com-btn",false);
     toast("✓ Comisión de "+emp+" cargada: "+fp(com),"ok");
@@ -4851,10 +4897,11 @@ function dpRender(){
     opts=grupos.length?grupos.map(function(g){
       return '<option value="'+esc(g.n)+'">'+esc(g.n)+(dpTipo==="prov"&&tipos[g.n]&&tipos[g.n]!=="merc"?' ('+provTipoLbl(tipos[g.n])+')':'')+' — '+fp(g.tot)+'</option>';
     }).join(""):'<option value="">Sin pagos en '+CMV_YEAR+'</option>';
+    if(dpTipo==="emp"){var comT=recs.filter(esComision).reduce(function(a,r){return a+r.monto;},0);if(comT>0)opts='<option value="__com">★ Todas las comisiones — '+fp(comT)+'</option>'+opts;}
   }
   selEl.innerHTML=opts;
   var sel=dpSel[dpTipo];
-  if(dpTipo!=="cat"&&(!sel||!grupos.some(function(g){return g.n===sel;})))sel=grupos.length?grupos[0].n:"";
+  if(dpTipo!=="cat"&&!(sel==="__com"&&opts.indexOf('"__com"')>=0)&&(!sel||!grupos.some(function(g){return g.n===sel;})))sel=grupos.length?grupos[0].n:"";
   if(dpTipo==="cat"&&sel&&!grupos.some(function(g){return g.n===sel;}))sel="";
   dpSel[dpTipo]=sel; selEl.value=sel;
   var lbl=document.getElementById("dp-item-lbl");
@@ -4862,6 +4909,7 @@ function dpRender(){
   if(!recs.length){body.innerHTML='<div class="empty"><div class="eico">🧾</div><p>Sin pagos en '+CMV_YEAR+(dpSuc!=="todos"?" para "+sucLbl(dpSuc):"")+'.</p></div>';return;}
   if(dpTipo==="cat"&&!sel){dpRenderTodas(body,recs,grupos);return;}
   if(!sel){body.innerHTML='<div class="empty"><div class="eico">🧾</div><p>Sin pagos en '+CMV_YEAR+'.</p></div>';return;}
+  if(dpTipo==="emp"&&sel==="__com"){dpRenderComisiones(body,recs.filter(function(r){return r.cat==="Personal";}));return;}
   var filtro=dpTipo==="cat"?recs.filter(function(r){return r.cat===sel;})
     :recs.filter(function(r){return r.cat===(dpTipo==="prov"?"Proveedores":"Personal")&&(r.sub||"(sin subcategoría)")===sel;});
   dpRenderItem(body,filtro,sel);
@@ -4898,7 +4946,7 @@ function dpLista(recs,max){
   var r2=recs.slice().sort(function(a,b){return a.fecha<b.fecha?1:a.fecha>b.fecha?-1:0;});
   var html='<div class="card">'+r2.slice(0,max).map(function(r){
     return '<div class="ri"><div class="rdot" style="background:'+(DP_SUC_COL[r.suc]||"#999")+'"></div>'
-      +'<div class="rb"><div class="rt">'+esc(r.sub||r.cat)+' · '+esc(sucLbl(r.suc))+'</div>'
+      +'<div class="rb"><div class="rt">'+esc(r.sub||r.cat)+' · '+esc(sucLbl(r.suc))+tagPersonal(r)+'</div>'
       +'<div class="rs">'+r.fecha.split("-").reverse().join("/")+(r.notas?' · '+esc(r.notas):'')+'</div></div>'
       +'<span class="rm neg">'+fp(r.monto)+'</span>'
       +'<div class="rbtns"><button class="rbtn rbtn-e" title="Editar" onclick="openEdit(\''+r._id+'\')">✎</button></div></div>';
@@ -4927,6 +4975,7 @@ function dpRenderItem(body,recs,nombre){
         return '<tr><td'+link+'>'+esc(g.n)+'</td><td class="neg">'+fp(g.tot)+'</td><td class="neut">'+(tot>0?(g.tot/tot*100).toFixed(1):"0")+'%</td><td>'+g.cant+'</td></tr>';
       }).join("")+'</tbody></table></div>';
   }
+  if(dpTipo==="emp")html+=dpTiposEmpleado(recs);
   html+='<div class="sdiv">Pagos</div>'+dpLista(recs,60);
   body.innerHTML=html;
   if(dpTipo==="cat"){
@@ -4991,6 +5040,7 @@ function cajaAnRender(){
       +ks.map(function(k){return '<tr><td>'+esc(k)+'</td><td class="neg">'+fp(porCat[k])+'</td><td class="neut">'+(tG>0?(porCat[k]/tG*100).toFixed(1):"0")+'%</td></tr>';}).join("")
       +'</tbody></table></div>';
   }
+  html+=efsAnalisis();
   el.innerHTML=html;
   caCharts.push(new Chart(document.getElementById("ca-ch1").getContext("2d"),{type:"bar",
     data:{labels:MESES,datasets:[
@@ -5004,6 +5054,184 @@ function cajaAnRender(){
     options:{responsive:true,maintainAspectRatio:true,plugins:{legend:{display:false}},
       scales:{x:{ticks:{color:"#6B6B6B",font:{size:9}},grid:{display:false}},y:{beginAtZero:true,ticks:{color:"#6B6B6B",font:{size:9},callback:function(v){return (v<0?"-":"")+fpk(v);}},grid:{color:"rgba(0,0,0,.05)"}}}}}));
 }
+
+// ══ v5.1: COMISIONES · HONORARIOS · EFECTIVO DEL SISTEMA ══════════════════
+// Comisión: egreso de Personal con el tilde "Es comisión". Los viejos sin tilde cuentan como comisión
+// si la nota dice "comisión" (salvo los de peluquería, que son honorarios).
+var RX_PEL=/^(Comisi[oó]n|Honorarios) peluquer/i;
+function esHonorario(r){return !!r&&r.tipo==="Egreso"&&r.cat==="Personal"&&RX_PEL.test(r.notas||"");}
+function esComision(r){
+  if(!r||r.tipo!=="Egreso"||r.cat!=="Personal")return false;
+  if(r.comision===true)return true;
+  if(r.comision===false)return false;
+  return /comisi[oó]n/i.test(r.notas||"")&&!esHonorario(r);
+}
+function tipoPagoPersonal(r){return esComision(r)?"Comisión":esHonorario(r)?"Honorarios":"Sueldo y otros";}
+function tagPersonal(r){
+  return esComision(r)?' <span class="tag tag-com">Comisión</span>':esHonorario(r)?' <span class="tag">Honorarios</span>':'';
+}
+function tagSis(r){return r&&r.sis?' <span class="tag ok">Caja sistema</span>':'';}
+
+// ── Formulario Cargar → Movimiento ───────────────────────────────────────
+function comRowUpd(){
+  var row=document.getElementById("com-row"); if(!row)return;
+  var cat=document.getElementById("fcat").value, on=tipoMov==="Egreso"&&cat==="Personal";
+  row.style.display=on?"flex":"none";
+  if(!on)document.getElementById("com-toggle").checked=false;
+  else comAuto("fn","com-toggle");
+}
+// Si la nota dice "comisión", tilda solo (no destilda)
+function comAuto(idN,idT){
+  var n=document.getElementById(idN), t=document.getElementById(idT); if(!n||!t)return;
+  var v=n.value||"";
+  if(/comisi[oó]n/i.test(v)&&!RX_PEL.test(v))t.checked=true;
+}
+// Ingreso de bolsillo: aparece "Efectivo de caja del sistema", tildado solo al activar el bolsillo
+function sisRowUpd(auto){
+  var row=document.getElementById("sis-row"); if(!row)return;
+  var on=tipoMov==="Ingreso"&&cajImpact;
+  row.style.display=on?"flex":"none";
+  var t=document.getElementById("sis-toggle");
+  if(!on)t.checked=false; else if(auto)t.checked=true;
+}
+
+// ── Formulario Cargar → Caja ─────────────────────────────────────────────
+function csisRowUpd(){
+  var row=document.getElementById("csis-row"); if(!row)return;
+  var on=tipoCaja==="Extraccion";
+  row.style.display=on?"flex":"none";
+  if(!on)document.getElementById("csis-toggle").checked=false;
+}
+
+// ── Modales de edición ───────────────────────────────────────────────────
+function eComRowUpd(){
+  var row=document.getElementById("ecom-row"); if(!row)return;
+  var cat=document.getElementById("efcat").value, on=editTipo==="Egreso"&&cat==="Personal";
+  row.style.display=on?"flex":"none";
+}
+function eSisRowUpd(){
+  var row=document.getElementById("esis-row"); if(!row)return;
+  row.style.display=(editTipo==="Ingreso"&&editCajaWanted)?"flex":"none";
+}
+function ecSisRowUpd(){
+  var row=document.getElementById("ecsis-row"); if(!row)return;
+  row.style.display=editCajaTipo==="Extraccion"?"flex":"none";
+}
+
+// ── Efectivo del sistema: entregado (caja con tilde) vs vendido según el sistema (cargado a mano) ──
+function efsEntregado(suc,s){
+  return cajaRecs.filter(function(r){return r.sis&&r.tipo==="Extraccion"&&r.suc===suc&&ym(r.fecha)===s;})
+    .reduce(function(a,r){return a+r.monto;},0);
+}
+function efsSistema(suc,s){
+  var d=cierreDoc(s), v=d&&d.efSis?d.efSis[suc]:null;
+  return (v===null||v===undefined||v==="")?null:Number(v);
+}
+function efsDifTxt(dif){
+  if(Math.abs(dif)<1)return '<span class="pos">Sin diferencia</span>';
+  return '<span class="'+(dif<0?"neg":"pos")+'">'+(dif<0?"Faltan ":"Sobran ")+fp(Math.abs(dif))+'</span>';
+}
+function efsRender(s){
+  var el=document.getElementById("efs-body"); if(!el)return;
+  var h='<div class="efs-grid">';
+  ["Ocampo","Tucuman"].forEach(function(suc){
+    var ent=efsEntregado(suc,s), sis=efsSistema(suc,s);
+    h+='<div class="efs-suc"><div class="suc-hdr efs-h '+(suc==="Ocampo"?"oc":"tu")+'">'+sucLbl(suc)+'</div>'
+      +'<div class="field"><label for="efs-'+suc+'">Efectivo vendido según el sistema</label>'
+      +'<div class="inp-pre"><span>$</span><input type="text" class="inp" id="efs-'+suc+'" inputmode="numeric" placeholder="0" value="'+(sis!==null?fmtMiles(String(Math.round(sis))):"")+'" oninput="onMonto(this)"></div></div>'
+      +'<div class="efs-row"><span>Entregado en caja (tilde “caja sistema”)</span><b>'+fp(ent)+'</b></div>'
+      +'<div class="efs-row"><span>Diferencia</span><b>'+(sis===null?'<span class="neut">Falta el dato del sistema</span>':efsDifTxt(ent-sis))+'</b></div>'
+      +'</div>';
+  });
+  h+='</div><button class="btn btn-sm" id="efs-btn" onclick="efsGuardar()" style="margin-top:10px">Guardar efectivo del sistema</button>';
+  el.innerHTML=h;
+}
+function efsGuardar(){
+  var s=document.getElementById("cierre-mes").value; if(!s)return;
+  var ef={};
+  ["Ocampo","Tucuman"].forEach(function(suc){
+    var v=document.getElementById("efs-"+suc).value.trim();
+    ef[suc]=v===""?null:parseMonto(v);
+  });
+  setLoading("efs-btn",true);
+  db.collection("cierres").doc(s).set({efSis:ef,ts:firebase.firestore.FieldValue.serverTimestamp()},{merge:true})
+    .then(function(){setLoading("efs-btn",false);toast("✓ Efectivo del sistema de "+ymLabel(s)+" guardado","ok");})
+    .catch(function(e){setLoading("efs-btn",false);toast("Error: "+e.message,"err");});
+}
+function efsCheck(s){
+  var falta=[], difs=[], hayEnt=false;
+  ["Ocampo","Tucuman"].forEach(function(suc){
+    var ent=efsEntregado(suc,s), sis=efsSistema(suc,s);
+    if(ent>0)hayEnt=true;
+    if(sis===null)falta.push(sucLbl(suc));
+    else if(Math.abs(ent-sis)>=1)difs.push(sucLbl(suc)+": "+(ent-sis<0?"faltan ":"sobran ")+fp(Math.abs(ent-sis)));
+  });
+  if(falta.length)return {k:"efsis",e:hayEnt?"miss":"warn",t:"Efectivo del sistema",
+    d:"Falta cargar el efectivo vendido según el sistema"+(falta.length<2?" de "+falta[0]:"")+" (panel de abajo)",
+    a:'<button class="btn btn-sm btn-sec" onclick="efsIr()">Cargar</button>'};
+  return {k:"efsis",e:difs.length?"warn":"ok",t:"Efectivo del sistema",d:difs.length?"Diferencia · "+difs.join(" · "):"Conciliado: lo entregado coincide con el sistema"};
+}
+function efsIr(){var p=document.getElementById("efs-panel");if(p&&p.scrollIntoView)p.scrollIntoView({behavior:"smooth",block:"center"});}
+
+// Análisis → Caja: conciliación mes a mes
+function efsAnalisis(){
+  var sucs=caSuc==="todos"?["Ocampo","Tucuman"]:(caSuc==="General"?[]:[caSuc]);
+  var html="";
+  sucs.forEach(function(suc){
+    var filas=[];
+    for(var m=1;m<=12;m++){
+      var s=CMV_YEAR+"-"+(m<10?"0":"")+m, ent=efsEntregado(suc,s), sis=efsSistema(suc,s);
+      if(!ent&&sis===null)continue;
+      filas.push({m:m,ent:ent,sis:sis});
+    }
+    if(!filas.length)return;
+    var tE=0,tS=0,tD=0;
+    html+='<div class="suc-hdr '+(suc==="Ocampo"?"oc":"tu")+'" style="margin-top:10px">'+sucLbl(suc)+'</div>'
+      +'<div class="rtable-wrap"><table class="rtable"><thead><tr><th>Mes</th><th>Según sistema</th><th>Entregado</th><th>Diferencia</th></tr></thead><tbody>';
+    filas.forEach(function(x){
+      tE+=x.ent; if(x.sis!==null){tS+=x.sis;tD+=x.ent-x.sis;}
+      var d=x.sis===null?null:x.ent-x.sis;
+      html+='<tr><td>'+MESES[x.m-1]+'</td><td>'+(x.sis===null?'<span class="neut">—</span>':fp(x.sis))+'</td><td class="pos">'+fp(x.ent)+'</td>'
+        +'<td class="'+(d===null?"neut":(Math.abs(d)<1?"pos":(d<0?"neg":"pos")))+'">'+(d===null?"falta dato":(Math.abs(d)<1?"$0":(d<0?"−":"+")+fp(Math.abs(d))))+'</td></tr>';
+    });
+    html+='<tr class="tot-r"><td>TOTAL</td><td>'+fp(tS)+'</td><td class="pos">'+fp(tE)+'</td><td class="'+(Math.abs(tD)<1?"pos":(tD<0?"neg":"pos"))+'">'+(Math.abs(tD)<1?"$0":(tD<0?"−":"+")+fp(Math.abs(tD)))+'</td></tr>'
+      +'</tbody></table></div>';
+  });
+  if(!html)return '<div class="sdiv">Efectivo del sistema</div><div class="panel-s">Todavía no hay extracciones con el tilde “Efectivo de caja del sistema” ni efectivo del sistema cargado en el Cierre de mes'+(caSuc==="General"?" (va por sucursal: elegí Ocampo o Tucumán)":"")+'.</div>';
+  return '<div class="sdiv">Efectivo del sistema</div>'
+    +'<div class="panel-s">Lo que te entregaron de la caja del sistema de ventas (extracciones con el tilde) contra el efectivo vendido según el sistema, que cargás en el Cierre de mes. Diferencia negativa = falta plata.</div>'
+    +html;
+}
+
+// Detalles de pagos → Empleados: todas las comisiones
+function dpRenderComisiones(body,recsPers){
+  var com=recsPers.filter(esComision);
+  if(!com.length){body.innerHTML='<div class="empty"><div class="eico">🧾</div><p>Sin comisiones en '+CMV_YEAR+(dpSuc!=="todos"?" para "+sucLbl(dpSuc):"")+'.</p></div>';return;}
+  var html=dpKpis(com);
+  var totPers=recsPers.reduce(function(a,r){return a+r.monto;},0), totCom=com.reduce(function(a,r){return a+r.monto;},0);
+  html+='<div class="panel-s" style="margin-top:8px">Las comisiones son '+(totPers>0?(totCom/totPers*100).toFixed(1).replace(".",","):"0")+'% de lo pagado en Personal. Cuentan las marcadas con el tilde “Es comisión” y las viejas que decían “comisión” en la nota (puede faltar alguna que no se anotó). Peluquería va como honorarios, no como comisión.</div>';
+  html+='<div class="chart-card" style="margin-top:12px"><h3>Comisiones por mes · '+CMV_YEAR+'</h3><canvas id="dp-ch1" height="190"></canvas></div>';
+  var porEmp=dpAgrupar(com,"sub");
+  html+='<div class="sdiv">Por empleado</div><div class="cat-wrap"><table class="cat-table"><thead><tr><th>Empleado</th><th>Comisiones</th><th>Total pagado</th><th>% comisión</th></tr></thead><tbody>'
+    +porEmp.map(function(g){
+      var tot=recsPers.filter(function(r){return (r.sub||"(sin subcategoría)")===g.n;}).reduce(function(a,r){return a+r.monto;},0);
+      return '<tr><td style="cursor:pointer;text-decoration:underline" onclick="dpIr(\'emp\',\''+esc(g.n).replace(/'/g,"\\'")+'\')">'+esc(g.n)+'</td><td class="neg">'+fp(g.tot)+'</td><td>'+fp(tot)+'</td><td class="neut">'+(tot>0?(g.tot/tot*100).toFixed(1):"0")+'%</td></tr>';
+    }).join("")+'</tbody></table></div>';
+  html+='<div class="sdiv">Pagos de comisión</div>'+dpLista(com,60);
+  body.innerHTML=html;
+  dpChartBar("dp-ch1",dpPorMes(com,function(r){return r.sub||"(sin subcategoría)";}),{},true);
+}
+// En el detalle de un empleado: cuánto fue sueldo, comisión u honorarios
+function dpTiposEmpleado(recs){
+  var o={}, tot=0;
+  recs.forEach(function(r){var k=tipoPagoPersonal(r);o[k]=(o[k]||0)+r.monto;tot+=r.monto;});
+  var ks=["Sueldo y otros","Comisión","Honorarios"].filter(function(k){return o[k];});
+  if(ks.length<2&&!o["Comisión"]&&!o["Honorarios"])return "";
+  return '<div class="sdiv">Por tipo de pago</div><div class="cat-wrap"><table class="cat-table"><thead><tr><th>Tipo</th><th>Monto</th><th>%</th></tr></thead><tbody>'
+    +ks.map(function(k){return '<tr><td>'+k+'</td><td class="neg">'+fp(o[k])+'</td><td class="neut">'+(tot>0?(o[k]/tot*100).toFixed(1):"0")+'%</td></tr>';}).join("")
+    +'</tbody></table></div>';
+}
+function iaEsCom(it){return it.comision!=null?!!it.comision:(/comisi[oó]n/i.test(it.notas||"")&&!RX_PEL.test(it.notas||""));}
 
 // ══ v5: MENÚ "MÁS" (celular) y refresco de las secciones nuevas ═══════════
 function masAbrir(){document.getElementById("mas-sheet").classList.add("open");}
